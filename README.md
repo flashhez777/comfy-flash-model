@@ -1,95 +1,109 @@
-# Comfy-Flash-Model
+# Comfy-Flash-Model → COMFY-FLASH OMNI
 
-**Photorealistic • Cinematic • ComfyUI**
+**Photorealistic • Cinematic • Image • Video • Native Audio • ComfyUI**
 
-A reproducible SDXL LoRA training project for building a cinematic photorealism style adapter in `.safetensors` format and using it in ComfyUI.
+Flash is evolving from an SDXL style-LoRA project into a unified ComfyUI generation stack routing across MiniMax H3 Singularity, Wan 2.2, and the original Flash Cinematic still-image branch.
 
-> **Model status:** this repository contains the training pipeline, not trained model weights. A real `comfy-flash-cinematic-v1.safetensors` file is produced only after training on a rights-cleared image dataset. No random or mislabeled file is presented as a trained model.
+> **This is a multi-engine system, not a merged checkpoint.** H3/Singularity, Wan and SDXL have different architectures. Their weights stay separate; Flash unifies them through compatible ComfyUI workflows, prompt/shot planning, model routing and post-processing.
 
-## First release target
+## Flash Omni model stack
 
-| Property | Target |
+| Engine | Role |
 |---|---|
-| Model | Comfy-Flash-Cinematic |
-| Artifact | LoRA (`.safetensors`) |
-| Base family | SDXL 1.0 |
-| Visual direction | Photorealistic cinematic stills, natural material/skin detail, atmospheric lighting, controlled contrast, filmic color |
-| Resolution | SDXL 1024px aspect-ratio buckets |
-| Trigger | `flashcinematic` |
-| Trainer | [kohya-ss/sd-scripts](https://github.com/kohya-ss/sd-scripts) |
-| Runtime | Google Colab GPU or compatible local CUDA |
+| MiniMax H3 Singularity Ref2VA V2 | Flagship reference-driven multimodal video branch |
+| MiniMax H3 components | Qwen3-VL text encoder and H3 audio/video VAEs |
+| Wan 2.2 TI2V-5B | Lighter single-model text/image-to-video branch |
+| Wan 2.2 14B | Optional paired high-noise/low-noise T2V or I2V experts |
+| Flash Cinematic SDXL LoRA | Still images, keyframes, posters and concept frames |
+| Flash Cinema Prompt Compiler | Shared camera, lighting, composition, motion and negative constraints |
 
-## What you need
+Singularity is already a community fine-tune of **MiniMax H3 Ref2VA**, not an independent architecture to merge into H3 again. V2 pruned INT8 is preferred; V1.3 pruned INT8 remains available as a fallback.
 
-1. A GPU runtime. VRAM and speed depend on the assigned GPU.
-2. Hugging Face access to [stabilityai/stable-diffusion-xl-base-1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0). Review and accept its terms, then use a read token if prompted.
-3. **30–100 varied images** that you own or are licensed/authorized to use for training and distribution.
-4. A matching `.txt` caption for each image. Describe the variable scene content (subject, activity, setting, composition, clothing, objects); do not repeatedly caption the cinematic look that the LoRA should learn.
+See [docs/FLASH_OMNI_ARCHITECTURE.md](docs/FLASH_OMNI_ARCHITECTURE.md) for the architecture and model boundaries.
 
-### Google Drive dataset layout
+## Install upstream model assets
 
-```text
-MyDrive/Comfy-Flash-Model/dataset/
-  scene_0001.jpg
-  scene_0001.txt
-  scene_0002.png
-  scene_0002.txt
-  ...
+Google Colab: open [install_flash_omni_colab.ipynb](install_flash_omni_colab.ipynb). It mounts Drive, previews a selected install profile and saves model files in a persistent model store.
+
+Local ComfyUI:
+
+```bash
+python -m pip install --upgrade huggingface_hub
+
+# Flagship MiniMax H3 Singularity V2 Ref2VA branch
+python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile h3-singularity-v2
+
+# V1.3 fallback
+python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile h3-singularity-v1.3
+
+# Lighter Wan 2.2 hybrid route
+python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-ti2v-5b
+
+# Optional specialist routes
+python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-t2v-14b
+python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-i2v-14b
 ```
 
-Example caption (do not include the trigger token; the trainer prepends it):
+Add `--dry-run` to preview a profile without downloading weights. Set `HF_TOKEN` in the environment when authentication is required. Review each upstream model card and accept applicable terms before downloading. H3 Singularity plus its text encoder and two VAEs requires substantial disk space; check free space first.
 
-```text
-an older red sports car driving through a rain-soaked Tokyo street at night, low camera angle, reflections on the road
+The installer writes model files into `models/diffusion_models`, `models/text_encoders` and `models/vae`, then records installed paths and SHA-256 values in `models/.comfy-flash-omni-manifest.json`.
+
+## Native ComfyUI workflows
+
+Use **Workflow → Browse Templates → Video** in a recent ComfyUI version:
+
+- [MiniMax H3 Ref2VA](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_r2v.json)
+- [MiniMax H3 I2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_i2v.json)
+- [Wan 2.2 TI2V-5B](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_5B_ti2v.json)
+- [Wan 2.2 14B T2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_t2v.json)
+- [Wan 2.2 14B I2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_i2v.json)
+
+Workflow compatibility notes are in [workflows/README.md](workflows/README.md). Singularity Ref2VA is not an FL2VA checkpoint; use the matching Ref2VA graph.
+
+## Flash Cinema Prompt Compiler
+
+```bash
+python scripts/flash_cinema_prompt.py --engine h3 \
+  --scene "a lone traveler crossing a rain-soaked Tokyo street at night" \
+  --camera "low tracking shot, 35mm anamorphic lens, slow dolly forward" \
+  --lighting "cyan shop spill, warm practical signs, wet pavement reflections" \
+  --motion "measured walking pace, rain moving through foreground"
 ```
 
-## Train in Google Colab
+Targets: `h3`, `wan`, `sdxl`. It builds a consistent prompt brief; it does not merge or load model tensors.
 
-1. Open [train_colab.ipynb](./train_colab.ipynb) in Google Colab.
-2. Choose **Runtime → Change runtime type → GPU**.
-3. Put your image/caption pairs in `MyDrive/Comfy-Flash-Model/dataset/`.
-4. Run all cells. The notebook mounts Drive, validates files, installs `sd-scripts`, checks SDXL base-model access, trains the LoRA, and saves the result under `MyDrive/Comfy-Flash-Model/output/`.
-5. If `/content/ComfyUI/models/loras` exists in the runtime, the notebook also copies the result there.
+## Flash Cinematic still-image training
 
-Google controls Colab GPU assignment and session duration; uninterrupted training is not guaranteed.
+The original [train_colab.ipynb](train_colab.ipynb) remains the separate SDXL still-image LoRA training track. It trains the `flashcinematic` trigger style on a rights-cleared 30–100 image/caption dataset. The resulting SDXL LoRA is **not** automatically compatible with H3 or Wan. To transfer the Flash identity to either video architecture, train and validate an architecture-specific adapter.
 
-## Install in ComfyUI
+## Validation
 
-Copy `comfy-flash-cinematic-v1.safetensors` into `ComfyUI/models/loras/`. Refresh the LoRA list or restart ComfyUI, then connect the built-in **Load LoRA** node after the SDXL checkpoint loader.
-
-Suggested starting values:
-- Model strength: **0.65**
-- CLIP strength: **0.0–0.5**. This recipe trains the UNet only, so CLIP strength generally has no learned CLIP weights to apply.
-
-Example prompt:
-
-```text
-flashcinematic, photorealistic cinematic still, a lone traveler standing on a windswept coastal cliff at blue hour, wide anamorphic composition, distant storm front, subtle atmospheric haze, natural textures, realistic exposure
+```bash
+python -m pip install Pillow huggingface_hub
+python -m unittest discover -s tests -v
+python scripts/check_dataset.py /path/to/dataset --min-side 512
 ```
 
-## Training baseline
+## Model and dataset licensing
 
-- SDXL 1.0, 1024px buckets
-- UNet-only LoRA, rank 32 / alpha 16
-- Batch size 1, gradient checkpointing, latent and text-output caching
-- AdamW8bit, SDPA attention, FP16 mixed precision
-- 8 epochs, checkpoint every 2 epochs
+Check the exact upstream terms for MiniMax H3, the Singularity fine-tune, Wan 2.2, and SDXL before commercial use or redistribution. This repository's code license does not override upstream model licenses or grant rights to any training images.
 
-These are starting settings, not a guarantee of best quality for every dataset/GPU. Compare checkpoints and inspect for overfitting before releasing weights.
+## Repository map
 
-## Local utilities
+- `docs/FLASH_OMNI_ARCHITECTURE.md` — architecture and training strategy
+- `configs/flash_omni_models.json` — model assets and install profiles
+- `scripts/install_flash_omni_models.py` — H3/Wan asset installer
+- `scripts/flash_cinema_prompt.py` — shared cinematic prompt builder
+- `install_flash_omni_colab.ipynb` — persistent Google Drive installer
+- `workflows/README.md` — official ComfyUI workflow routes
+- `train_colab.ipynb` — separate SDXL image LoRA trainer
+- `MODEL_CARD.md` — project status and release checklist
 
-Validate images/captions: `python -m pip install Pillow`, then `python scripts/check_dataset.py /path/to/dataset --min-side 512`.
+## Upstream references
 
-Install an existing trained file: `python scripts/install_to_comfyui.py /path/to/comfy-flash-cinematic-v1.safetensors --comfyui /path/to/ComfyUI`.
-
-## Licensing and provenance
-
-The base model has its own license and access terms; read the official model page. The code license does not override the base-model license or grant rights to any training images. Use only material you own, have permission to use, or that is appropriately licensed. A license for the final LoRA will be added only after dataset provenance and distribution rights are reviewed.
-
-## References
-
+- [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3)
+- [Singularity model card](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity)
+- [Comfy-Org MiniMax H3 files](https://huggingface.co/Comfy-Org/MiniMax-H3)
+- [ComfyUI Wan 2.2 guide](https://docs.comfy.org/tutorials/video/wan/wan2_2)
+- [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B)
 - [kohya-ss/sd-scripts](https://github.com/kohya-ss/sd-scripts)
-- [SDXL training documentation](https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_SDXL-en.md)
-- [Dataset configuration](https://github.com/kohya-ss/sd-scripts/blob/main/docs/config_README-en.md)
-- [ComfyUI Load LoRA](https://comfyui.dev/docs/guides/nodes/load-lora/)
