@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "project": "Comfy-Flash-Omni",
+  "description": "Architecture-aware ComfyUI model stack. Engines are routed together; weights are not merged.",
+  "assets": {
+    "h3_singularity_v2_pruned": {
+      "repo_id": "WarmBloodAban/Minimax-h3_Singularity",
+      "filename": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "target": "diffusion_models",
+      "description": "Singularity V2 pruned INT8 MiniMax H3 Ref2VA fine-tune"
+    },
+    "h3_singularity_v1_3_pruned": {
+      "repo_id": "WarmBloodAban/Minimax-h3_Singularity",
+      "filename": "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors",
+      "target": "diffusion_models",
+      "description": "Singularity V1.3 pruned INT8 MiniMax H3 Ref2VA fallback"
+    },
+    "h3_qwen3vl_nvfp4": {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "target": "text_encoders",
+      "description": "Qwen3-VL text encoder for ComfyUI H3"
+    },
+    "h3_video_vae": {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "vae/minimax_h3_video_vae_fp16.safetensors",
+      "target": "vae",
+      "description": "MiniMax H3 video VAE"
+    },
+    "h3_audio_vae": {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "vae/minimax_h3_audio_vae_fp32.safetensors",
+      "target": "vae",
+      "description": "MiniMax H3 audio VAE"
+    },
+    "wan_ti2v_5b": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+      "target": "diffusion_models",
+      "description": "Wan 2.2 TI2V 5B hybrid model"
+    },
+    "wan_ti2v_vae": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/vae/wan2.2_vae.safetensors",
+      "target": "vae",
+      "description": "Wan 2.2 TI2V VAE"
+    },
+    "wan_umt5": {
+      "repo_id": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "filename": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "target": "text_encoders",
+      "description": "UMT5 text encoder used by ComfyUI Wan workflows"
+    },
+    "wan_t2v_14b_high": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors",
+      "target": "diffusion_models",
+      "description": "Wan 2.2 T2V 14B high-noise expert"
+    },
+    "wan_t2v_14b_low": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors",
+      "target": "diffusion_models",
+      "description": "Wan 2.2 T2V 14B low-noise expert"
+    },
+    "wan_i2v_14b_high": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp16.safetensors",
+      "target": "diffusion_models",
+      "description": "Wan 2.2 I2V 14B high-noise expert"
+    },
+    "wan_i2v_14b_low": {
+      "repo_id": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "filename": "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp16.safetensors",
+      "target": "diffusion_models",
+      "description": "Wan 2.2 I2V 14B low-noise expert"
+    },
+    "wan_14b_vae": {
+      "repo_id": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "filename": "split_files/vae/wan_2.1_vae.safetensors",
+      "target": "vae",
+      "description": "VAE used by Wan 2.2 14B workflows"
+    }
+  },
+  "profiles": {
+    "h3-singularity-v2": [
+      "h3_singularity_v2_pruned",
+      "h3_qwen3vl_nvfp4",
+      "h3_video_vae",
+      "h3_audio_vae"
+    ],
+    "h3-singularity-v1.3": [
+      "h3_singularity_v1_3_pruned",
+      "h3_qwen3vl_nvfp4",
+      "h3_video_vae",
+      "h3_audio_vae"
+    ],
+    "wan-ti2v-5b": [
+      "wan_ti2v_5b",
+      "wan_ti2v_vae",
+      "wan_umt5"
+    ],
+    "wan-t2v-14b": [
+      "wan_t2v_14b_high",
+      "wan_t2v_14b_low",
+      "wan_umt5",
+      "wan_14b_vae"
+    ],
+    "wan-i2v-14b": [
+      "wan_i2v_14b_high",
+      "wan_i2v_14b_low",
+      "wan_umt5",
+      "wan_14b_vae"
+    ]
+  }
+}
