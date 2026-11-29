@@ -1,0 +1,9 @@
+Trigger: flashcinematic
+
+Positive prompt starter:
+flashcinematic, photorealistic cinematic still, a lone traveler standing on a windswept coastal cliff at blue hour, wide anamorphic composition, distant storm front, subtle atmospheric haze, natural textures, realistic exposure
+
+Negative prompt starter:
+illustration, painting, anime, plastic skin, waxy face, oversharpening, oversaturated colors, fake bokeh, distorted anatomy, extra fingers, deformed hands, text, watermark, logo
+
+Load the LoRA after the SDXL checkpoint loader. Start around 0.65 model strength and adjust for the base checkpoint. This first training recipe is UNet-only, so CLIP strength will usually have no learned weights to apply.
