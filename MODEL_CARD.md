@@ -1,44 +1,47 @@
-# Comfy-Flash-Cinematic — Model Card
+# Comfy-Flash-Omni — Project Model Card
 
 ## Status
-**Pre-training / recipe release.** There is no trained weight file in this repository yet.
+Hybrid ComfyUI stack and training framework. This repository does not yet contain original trained Flash Omni weights. It installs compatible upstream engines and keeps a separate SDXL still-image LoRA training workflow.
 
-## Intended use
-A general-purpose cinematic-photorealism style LoRA for SDXL-based image generation in ComfyUI. The target style is naturalistic photographic rendering with cinematic lighting, atmospheric depth, controlled contrast, realistic material response, and film-inspired color grading.
+## Intended capability
+- MiniMax H3 Singularity Ref2VA for multimodal reference-driven video and audio-aware workflows.
+- Wan 2.2 for alternate text/image-to-video generation, including TI2V-5B and optional 14B high/low-noise expert pairs.
+- Flash Cinematic SDXL LoRA for still images and keyframes.
+- Shared prompt/shot metadata for consistent camera language, lighting, atmosphere, composition and motion across engines.
 
-## Base model
-`stabilityai/stable-diffusion-xl-base-1.0`, subject to its model card, license, and access terms.
+## Architecture boundary
+Singularity is a community fine-tune of MiniMax H3 Ref2VA. Wan 2.2 is a separate video architecture. SDXL LoRA weights are not automatically compatible with H3 or Wan. Flash integrates them through ComfyUI workflows and common media/prompt interfaces; it does not merge their weight tensors.
 
-## Trigger
-`flashcinematic`
+## Preferred upstream models
+- Singularity V2 pruned INT8 Ref2VA (preferred) or V1.3 pruned INT8 (fallback): `WarmBloodAban/Minimax-h3_Singularity`
+- H3 Qwen3-VL text encoder and audio/video VAEs: `Comfy-Org/MiniMax-H3`
+- Wan 2.2 TI2V-5B and optional 14B T2V/I2V: `Comfy-Org/Wan_2.2_ComfyUI_Repackaged`
+- Wan UMT5 text encoder and 14B VAE: `Comfy-Org/Wan_2.1_ComfyUI_repackaged`
+- Flash Cinematic image adapter: future SDXL LoRA output, after training on a rights-cleared dataset.
 
-## Training data
-Not yet supplied or trained. The training operator must use a rights-cleared, diverse dataset and keep a provenance record. Recommended initial size: 30–100 carefully curated image/caption pairs. Do not release weights until dataset permissions and provenance have been reviewed.
-
-## Training method
-SDXL UNet-only LoRA using `kohya-ss/sd-scripts`. See `train_colab.ipynb` for the training configuration and generated manifest.
+## Visual direction
+Photorealistic cinematic frames, natural skin/material response, realistic exposure, motivated lighting, atmospheric depth, controlled contrast, nuanced filmic color, intentional camera language and coherent subject motion.
 
 ## Evaluation plan
-Before release, generate a fixed prompt suite with and without the LoRA and compare:
-- skin and face texture without excessive sharpening or waxiness;
-- hands, eyes, hair, and fine structures;
-- highlights, shadow detail, and mixed-light scenes;
-- day/night, interior/exterior, portrait/wide shots;
-- subject and composition controllability;
-- style leakage when the trigger token is absent;
-- overfitting, repetitive compositions, and artifacts.
-
-Publish sample images, exact prompts/settings, base checkpoint, training commit, dataset summary, and SHA-256 with the release.
+Run fixed prompts and reference assets on each engine. Include close portraits, full-body subjects, wide environments, daylight, mixed practical lighting, night exteriors, slow camera moves, fast action and multi-shot continuity. For H3, test audio/video timing, speech quality and reference conditioning. For Wan, test motion stability, temporal flicker, action coherence and subject consistency. Record model revisions, prompts, seeds, sampler settings, resolution, durations and output hashes.
 
 ## Limitations
-The LoRA is not a standalone checkpoint. It must be loaded with a compatible SDXL base checkpoint. Results vary with base checkpoint, sampler, steps, CFG, prompt, and LoRA strength. Training quality cannot be assessed until a real dataset has been trained and evaluated.
+- The upstream model families are not tensor-compatible.
+- H3 Singularity Ref2VA and H3 FL2VA are different variants; load the correct workflow for the installed checkpoint.
+- Wan 2.2 14B T2V/I2V workflows use matched high-noise and low-noise experts.
+- Current `train_colab.ipynb` trains an SDXL LoRA only; it does not train H3 or Wan adapters.
+- Hardware requirements depend on exact model precision, ComfyUI/PyTorch/CUDA build, and system RAM/VRAM.
+
+## Distribution and licensing
+Review the MiniMax H3 Community License, Singularity repository terms, Wan 2.2 Apache 2.0 license, SDXL license and the rights for every training image before distributing outputs or derived weights. This repository's code license does not override upstream model terms.
 
 ## Release checklist
-- [ ] Training dataset provenance and permissions documented
-- [ ] Training completed without errors
-- [ ] Several epoch checkpoints compared
-- [ ] Fixed prompt suite evaluated with/without LoRA
-- [ ] No major overfitting or destructive artifacts
-- [ ] Weight metadata and SHA-256 recorded
-- [ ] Model license/distribution rights reviewed
-- [ ] `.safetensors` attached to a versioned GitHub Release
+- [ ] Model asset revisions and file hashes recorded
+- [ ] Exact ComfyUI version and dependency versions pinned
+- [ ] Native H3 Singularity Ref2VA workflow verified
+- [ ] Native Wan 2.2 TI2V-5B workflow verified
+- [ ] Optional 14B Wan routes verified with the matched expert pair
+- [ ] Fixed prompt/reference benchmark run for each route
+- [ ] SDXL LoRA evaluated separately from video engines
+- [ ] Dataset provenance and licenses reviewed
+- [ ] No incompatible or synthetic weight merge represented as a model
