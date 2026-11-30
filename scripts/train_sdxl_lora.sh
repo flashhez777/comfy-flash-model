@@ -65,6 +65,7 @@ ARGS=(
   --cache_text_encoder_outputs
   --gradient_checkpointing
   --max_data_loader_n_workers="$DATALOADER_WORKERS"
+  --gradient_accumulation_steps="$GRADIENT_ACCUMULATION_STEPS"
   --max_grad_norm=1
   --sdpa
   --seed=42
