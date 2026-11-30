@@ -78,3 +78,15 @@ The profiler intentionally does not force --highvram, --gpu-only, FP8, BF16, --d
 | Flash Cinematic SDXL LoRA | Separate training path with hardware-sensitive resolution, rank and precision settings. |
 
 Every GPU generation has multiple SKUs and VRAM capacities. The profiler reports a measured device profile, not a marketing-series guarantee. Actual fit and speed depend on resolution, frame count, batch size, precision, model revision, ComfyUI runtime, other GPU consumers, host RAM bandwidth and storage.
+
+
+## Flash runtime backend testing
+
+The runtime tools benchmark PyTorch SDPA automatic dispatch and eligible attention backends for each tested sequence length. Optional package paths are feature-detected and tested, not forced globally.
+
+- RTX 20/Turing: conservative FP16; use measured PyTorch SDPA options. Do not assume mainstream FlashAttention-2 support on this generation.
+- RTX 30/Ampere and RTX 40/Ada: test PyTorch SDPA and installed FlashAttention-2 where eligible; BF16 is available when supported by the runtime.
+- RTX 50/Blackwell: use a PyTorch wheel and CUDA runtime that recognize SM 12.0; test PyTorch SDPA and installed FlashAttention-4/CuTe. FlashAttention-3 is a Hopper path, not a generic Blackwell implementation.
+- Optional FP8 model weights are selected by model loader and quantization format, not by merely detecting Blackwell. The runtime never converts model weights to FP8 automatically.
+
+FlashCUDA compiles the project's optional fused SiLU-gate source against the local PyTorch/CUDA toolchain. It validates one primitive and can compile a multi-architecture binary when the installed CUDA Toolkit supports every requested target. A mixed old/new GPU host may need separate extension builds if the installed toolkit cannot emit all architecture targets.

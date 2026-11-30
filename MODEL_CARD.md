@@ -60,3 +60,14 @@ Check exact upstream terms for MiniMax H3, the Singularity release, Wan 2.2, SDX
 - [ ] SDXL LoRA evaluated separately from video engines
 - [ ] Dataset provenance and licenses reviewed
 - [ ] No incompatible or synthetic weight merge represented as a model
+
+
+## Flash runtime and weight artifacts
+
+The runtime toolkit adds FlashPyTorch attention benchmarks, optional PyTorch compile measurements, FlashCUDA C++/CUDA kernel sources, ComfyUI workflow VRAM benchmarking, conservative OOM retries, and independent multi-GPU worker dispatch.
+
+The existing SDXL LoRA trainer emits a real Safetensors checkpoint only after training completes on a compatible GPU with a rights-cleared dataset. No trained H3 or Wan weights are produced by the runtime utilities.
+
+The optional files ending in .profile.safetensors are numeric benchmark profiles. Their metadata identifies them as profiling data and not model weights. Safetensors is a tensor serialization format: CUDA functions, compiled extensions and executable kernels remain in source/build artifacts and are not embedded into these files.
+
+The first FlashCUDA fused SiLU-gate kernel is a standalone primitive validated against PyTorch. It is not automatically substituted into an H3/Wan transformer graph and no end-to-end model speedup is claimed until a compatible model integration and real workflow benchmark are available.

@@ -113,3 +113,10 @@ Record model revisions, prompts, seeds, adapter weights, sampler settings, preci
 - [ComfyUI Wan 2.2 guide](https://docs.comfy.org/tutorials/video/wan/wan2_2)
 - [ComfyUI startup flags](https://docs.comfy.org/development/core-concepts/command-line-arguments)
 - [Wan 2.2 TI2V-5B](https://huggingface.co/Comfy-Org/Wan_2.2)
+
+
+## Adaptive runtime and benchmark tools
+
+The project ships an opt-in runtime layer described in [FLASH_RUNTIME.md](FLASH_RUNTIME.md). FlashPyTorch measures attention backends per shape and applies only scoped TF32 defaults; FlashCUDA builds an optional, numerically tested fused activation primitive; Flash benchmark runs real ComfyUI API workflows with VRAM/RAM sampling and safe OOM retries; and Flash dispatcher routes whole jobs across GPU-pinned ComfyUI workers.
+
+The runtime recognizes native ComfyUI AIMDO and leaves allocator lifecycle to ComfyUI. It never inserts a second allocator. Mixed-generation multi-GPU placement is achieved through independent workers and workflow dispatch; ordinary ComfyUI model execution must not assume VRAM from separate cards is pooled.

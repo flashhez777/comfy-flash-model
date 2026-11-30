@@ -40,6 +40,8 @@ jobs:
                       compile(cell.source, f"{path}:cell-{index}", "exec")
           print("Config, notebook structure and code cells valid")
           PY
+      - name: Check CUDA source files
+        run: test -s kernels/flashcuda/silu_mul.cpp && test -s kernels/flashcuda/silu_mul.cu
       - name: Check shell syntax
         run: bash -n scripts/train_sdxl_lora.sh
       - name: Check hardware probe JSON mode

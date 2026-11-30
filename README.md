@@ -133,6 +133,11 @@ This repository's code license does not override upstream terms. Review the exac
 - `configs/flash_omni_models.json` — upstream model assets and install profiles
 - `scripts/install_flash_omni_models.py` — safe selective model installer
 - `scripts/flash_hardware.py` — CPU/RAM/GPU/VRAM and launch planning probe
+- `scripts/flashpytorch.py` — PyTorch, AIMDO and per-shape attention benchmarks
+- `scripts/flashcuda.py` + `kernels/flashcuda/` — opt-in compiled CUDA fused activation kernel
+- `scripts/flash_benchmark.py` — real ComfyUI workflow VRAM/RAM benchmark and OOM retries
+- `scripts/flash_dispatcher.py` — multi-GPU ComfyUI worker-pool scheduler
+- `docs/FLASH_RUNTIME.md` — runtime, AIMDO, benchmarking and Safetensors details
 - `scripts/flash_cinema_prompt.py` — shared cinematic prompt compiler
 - `scripts/check_dataset.py` — image/caption validation
 - `scripts/train_sdxl_lora.sh` — configurable memory-conscious SDXL LoRA trainer

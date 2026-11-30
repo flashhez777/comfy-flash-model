@@ -30,3 +30,6 @@ Wan 2.2 TI2V-5B is the lighter single-model route. The 14B T2V and I2V workflows
 ## Model boundary
 
 Do not connect H3 latents directly to Wan samplers or apply an SDXL LoRA to either video engine. Route between engines through decoded frames, images, references, prompt/shot metadata and ordinary media outputs.
+
+
+For measured runtime, OOM recovery and heterogeneous GPU worker placement, see [Flash Runtime](../docs/FLASH_RUNTIME.md).
