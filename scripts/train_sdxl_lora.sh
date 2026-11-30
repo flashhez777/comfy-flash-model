@@ -82,5 +82,4 @@ echo "On AMD/Intel systems, use a compatible PyTorch build and consider OPTIMIZE
 
 accelerate launch \
   --num_cpu_threads_per_process="$CPU_THREADS" \
-  --gradient_accumulation_steps="$GRADIENT_ACCUMULATION_STEPS" \
   sdxl_train_network.py "${ARGS[@]}"
