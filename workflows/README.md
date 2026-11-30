@@ -10,7 +10,10 @@ Use **Workflow → Browse Templates → Video** in a current ComfyUI build. This
 | Wan 2.2 14B text-to-video | [Wan 14B T2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_t2v.json) | `wan-t2v-14b` |
 | Wan 2.2 14B image-to-video | [Wan 14B I2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_i2v.json) | `wan-i2v-14b` |
 
-## Hardware selection
+## NVIDIA compatibility and hardware selection
+
+The hardware profiler supports GeForce RTX 20xx/Turing (CC 7.5), 30xx/Ampere (CC 8.6), 40xx/Ada (CC 8.9) and 50xx/Blackwell (CC 12.0), plus mixed cards with different VRAM sizes. It inspects PyTorch's compiled architecture list and excludes devices for which no native SASS or compatible PTX target is reported. See [the full NVIDIA RTX compatibility matrix](../docs/NVIDIA_RTX_COMPATIBILITY.md).
+
 
 Run `python scripts/flash_hardware.py --profile <profile>` before choosing a route. The probe inspects CPU/RAM and supported GPU backends, estimates launch flags and warns about known large-model boundaries. It does not claim that a route will fit based on the checkpoint's disk size.
 

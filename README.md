@@ -28,9 +28,10 @@ Inspect the actual machine before downloading models or launching ComfyUI:
 ```bash
 python scripts/flash_hardware.py --profile wan-ti2v-5b --comfyui /path/to/ComfyUI
 python scripts/flash_hardware.py --profile h3-singularity-v2 --json
+python scripts/flash_hardware.py --profile wan-ti2v-5b --primary-device 1
 ```
 
-The probe reports CPU threads, system RAM, available RAM, detected accelerator backend, GPU VRAM and optional model-store disk space. It works without installing PyTorch; PyTorch provides richer AMD/ROCm, Intel XPU, NVIDIA/CUDA and Apple Metal detection. An NVIDIA `nvidia-smi` fallback is used when available.
+The probe reports CPU threads, system RAM, available RAM, each NVIDIA GPU's actual RTX generation/compute capability/total and free VRAM, the PyTorch CUDA architecture list, and optional model-store disk space. It handles RTX 20xx/Turing, 30xx/Ampere, 40xx/Ada and 50xx/Blackwell, including mixed-generation and different-VRAM combinations. It works without PyTorch by using nvidia-smi, but PyTorch compatibility then remains unverified. It also detects AMD/ROCm, Intel XPU and Apple Metal when exposed by PyTorch.
 
 ### Practical starting profiles
 
@@ -128,6 +129,7 @@ This repository's code license does not override upstream terms. Review the exac
 ## Repository map
 
 - `docs/FLASH_OMNI_ARCHITECTURE.md` — architecture, memory and evaluation strategy
+- `docs/NVIDIA_RTX_COMPATIBILITY.md` — RTX 20/30/40/50, mixed-GPU, PyTorch/CUDA and VRAM compatibility
 - `configs/flash_omni_models.json` — upstream model assets and install profiles
 - `scripts/install_flash_omni_models.py` — safe selective model installer
 - `scripts/flash_hardware.py` — CPU/RAM/GPU/VRAM and launch planning probe

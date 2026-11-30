@@ -28,6 +28,10 @@ Use the native H3 Ref2VA graph. Ref2VA and FL2VA are different variants; a Ref2V
 
 Flash combines workflow routing, a common shot brief, prompt conditioning and decoded media post-processing. It does not pass incompatible latent tensors between model families.
 
+## NVIDIA RTX 20/30/40/50 and mixed-GPU compatibility
+
+See [NVIDIA RTX compatibility matrix](NVIDIA_RTX_COMPATIBILITY.md) for generation, compute-capability, PyTorch-wheel, VRAM-tier and multi-GPU behavior. The profiler inventories each card individually, checks the active PyTorch architecture list, selects a single primary card using actual free/total VRAM, and never claims separate VRAM pools automatically.
+
 ## Hardware and memory strategy
 
 ### Hardware discovery
@@ -39,7 +43,7 @@ python scripts/flash_hardware.py --profile wan-ti2v-5b --comfyui /path/to/ComfyU
 python scripts/flash_hardware.py --profile h3-singularity-v2 --json
 ```
 
-The probe is read-only. It checks CPU identity/thread count, system RAM and available RAM, PyTorch-visible CUDA/ROCm, Intel XPU or Apple Metal devices, NVIDIA `nvidia-smi` as a fallback, and free disk space for an optional model-store path. Without PyTorch, some GPU types cannot be fully identified; the report marks that limitation instead of guessing.
+The probe is read-only. It checks CPU identity/thread count, system RAM and available RAM, every PyTorch-visible NVIDIA GPU's RTX generation, compute capability, total/free VRAM and compiled CUDA architecture compatibility, plus PyTorch-visible ROCm, Intel XPU or Apple Metal devices. NVIDIA nvidia-smi is used as a fallback when PyTorch cannot enumerate CUDA; that path inventories hardware but cannot verify the active PyTorch wheel's compatibility. It also checks free disk space for an optional model-store path.
 
 ### Practical profiles
 
@@ -56,6 +60,9 @@ These are operational starting points, not minimum requirements or fit guarantee
 System RAM matters whenever ComfyUI offloads weights or stages text encoders/VAEs. On systems with less than 24 GiB RAM, keep one model route active, close browsers and other GPU/CPU-heavy applications, and watch available RAM. A 32–64 GiB class system offers more flexibility for large offloaded workflows, but does not guarantee a particular graph will run. Swap can prevent abrupt out-of-memory termination; it cannot substitute for RAM bandwidth or GPU compute.
 
 ### ComfyUI launch guidance
+
+On multi-GPU systems, the profiler uses ComfyUI's --cuda-device and --default-device flags to retain visibility of supported cards and choose a primary device. Secondary cards do not automatically add VRAM to the primary card; a compatible workflow or custom node must explicitly place operations on them. See the [official ComfyUI startup-flags reference](https://docs.comfy.org/development/comfyui-server/startup-flags).
+
 
 The hardware probe suggests rather than applies flags:
 
