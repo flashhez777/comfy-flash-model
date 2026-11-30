@@ -24,6 +24,7 @@ Sources:
 A GPU's presence in nvidia-smi does not prove that the installed PyTorch wheel contains compatible kernels. The profiler records the PyTorch version, CUDA runtime version and torch.cuda.get_arch_list() output, then classifies each visible CUDA card as:
 
 - **native-sass:** the build reports an exact sm_XX target for that GPU.
+- **binary-compatible-sass:** the build reports an sm_XX cubin from the same compute-capability major version with an equal or lower minor version, which NVIDIA documents as binary-compatible for desktop GPUs.
 - **ptx-jit:** the build reports a compatible compute_XX PTX target that can be JIT-compiled for that GPU.
 - **not-listed:** no exact SASS or compatible PTX target is reported; the planner excludes that device from generated ComfyUI CUDA visibility flags.
 - **unknown:** PyTorch is unavailable or the build does not report an architecture list. Do not treat unknown as verified compatibility.

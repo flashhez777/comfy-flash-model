@@ -3,6 +3,7 @@ import unittest
 from scripts.flash_hardware import (
     classify_nvidia_gpu,
     launch_flags,
+    _wheel_arch_support,
     make_plan,
     memory_tier,
 )
@@ -26,6 +27,13 @@ def gpu(index, name, vram, free, capability, arch="native-sass", backend="cuda")
 
 
 class NvidiaGenerationTests(unittest.TestCase):
+    def test_pytorch_binary_and_ptx_architecture_compatibility(self):
+        self.assertEqual(_wheel_arch_support("8.6", ["sm_86"]), "native-sass")
+        self.assertEqual(_wheel_arch_support("8.9", ["sm_86"]), "binary-compatible-sass")
+        self.assertEqual(_wheel_arch_support("8.0", ["sm_86"]), "not-listed")
+        self.assertEqual(_wheel_arch_support("12.0", ["compute_86"]), "ptx-jit")
+        self.assertEqual(_wheel_arch_support("12.0", ["sm_89"]), "not-listed")
+
     def test_rtx_20_turing(self):
         item = classify_nvidia_gpu("NVIDIA GeForce RTX 2080 Ti", "7.5")
         self.assertEqual(item["rtx_series"], 20)

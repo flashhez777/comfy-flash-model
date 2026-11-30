@@ -173,16 +173,28 @@ def _wheel_arch_support(capability: str | None, arch_flags: list[str]) -> str:
         return "unknown"
     target = int(parsed.group(1)) * 10 + int(parsed.group(2))
     exact_sass = False
+    compatible_sass = False
     forward_ptx = False
+    target_major, target_minor = divmod(target, 10)
     for flag in arch_flags:
         sass = re.fullmatch(r"sm_(\d+)", flag.strip())
         ptx = re.fullmatch(r"compute_(\d+)", flag.strip())
-        if sass and int(sass.group(1)) == target:
-            exact_sass = True
+        if sass:
+            compiled = int(sass.group(1))
+            compiled_major, compiled_minor = divmod(compiled, 10)
+            if compiled == target:
+                exact_sass = True
+            elif compiled_major == target_major and compiled_minor <= target_minor:
+                # NVIDIA cubin compatibility is guaranteed within a compute-
+                # capability major version when the target GPU's minor version
+                # is equal to or newer than the compiled cubin's minor version.
+                compatible_sass = True
         if ptx and int(ptx.group(1)) <= target:
             forward_ptx = True
     if exact_sass:
         return "native-sass"
+    if compatible_sass:
+        return "binary-compatible-sass"
     if forward_ptx:
         return "ptx-jit"
     return "not-listed"
