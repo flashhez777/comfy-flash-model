@@ -29,8 +29,13 @@ SOURCE_FILES = [KERNEL_DIR / "silu_mul.cpp", KERNEL_DIR / "silu_mul.cu"]
 
 
 def version_tuple(text: str | None) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+(?:\.\d+)+)", str(text or ""))
-    return tuple(int(part) for part in match.group(1).split(".")) if match else None
+    matches = re.findall(r"(?<![A-Za-z])v?(\d+(?:\.\d+)+)", str(text or ""), flags=re.IGNORECASE)
+    if not matches:
+        return None
+    # nvcc prints both "release 12.8" and "V12.8.93"; retain the most
+    # detailed token so the full compiler build version is available.
+    selected = max(matches, key=lambda value: (len(value.split(".")), len(value)))
+    return tuple(int(part) for part in selected.split("."))
 
 
 def nvcc_version(nvcc_path: str | None = None) -> tuple[tuple[int, ...] | None, str | None]:
