@@ -53,7 +53,7 @@ The hardware probe suggests conservative ComfyUI flags. On lower-VRAM systems it
 Local ComfyUI:
 
 ```bash
-python -m pip install --upgrade huggingface_hub
+python -m pip install -r requirements.txt
 python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-ti2v-5b --dry-run
 python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-ti2v-5b
 ```

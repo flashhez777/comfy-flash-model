@@ -71,6 +71,10 @@ ARGS=(
   --seed=42
 )
 
+if [[ "$MIXED_PRECISION" == "fp16" ]]; then
+  ARGS+=(--no_half_vae)
+fi
+
 echo "Starting Flash Cinematic SDXL LoRA training"
 echo "Optimizer: $OPTIMIZER_TYPE | mixed precision: $MIXED_PRECISION | LoRA rank: $NETWORK_DIM"
 echo "For lower VRAM, reduce the dataset TOML resolution to 768 or 512 and keep batch_size=1."

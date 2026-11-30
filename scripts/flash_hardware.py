@@ -225,6 +225,9 @@ def launch_flags(snapshot: dict[str, Any]) -> list[str]:
         if isinstance(item.get("total_vram_bytes"), (int, float))
     ]
     if not vram_values:
+        backend = snapshot.get("accelerator_backend", "unknown")
+        if backend in {"mps", "xpu", "rocm", "cuda", "cuda (nvidia-smi fallback)"}:
+            return []
         return ["--cpu"]
     vram_gib = max(vram_values) / (1024 ** 3)
     if vram_gib < 12:

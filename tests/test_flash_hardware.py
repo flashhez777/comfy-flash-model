@@ -30,6 +30,9 @@ class HardwarePlanningTests(unittest.TestCase):
     def test_cpu_fallback_is_explicit(self):
         self.assertEqual(launch_flags(self.snapshot(0, backend="cpu")), ["--cpu"])
 
+    def test_unified_memory_gpu_is_not_misreported_as_cpu(self):
+        self.assertEqual(launch_flags(self.snapshot(0, backend="mps")), [])
+
     def test_wan_five_b_notes_8gb_boundary(self):
         plan = make_plan(self.snapshot(6), "wan-ti2v-5b")
         self.assertTrue(any("8 GB" in item for item in plan["notes"]))

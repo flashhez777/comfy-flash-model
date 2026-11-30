@@ -35,7 +35,10 @@ jobs:
           for path in (Path("train_colab.ipynb"), Path("install_flash_omni_colab.ipynb")):
               notebook = nbformat.read(path, as_version=4)
               nbformat.validate(notebook)
-          print("Config and notebooks valid")
+              for index, cell in enumerate(notebook.cells):
+                  if cell.cell_type == "code":
+                      compile(cell.source, f"{path}:cell-{index}", "exec")
+          print("Config, notebook structure and code cells valid")
           PY
       - name: Check shell syntax
         run: bash -n scripts/train_sdxl_lora.sh
