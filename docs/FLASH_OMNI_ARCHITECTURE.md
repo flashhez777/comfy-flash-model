@@ -1,65 +1,108 @@
-# COMFY-FLASH OMNI — Hybrid Generative Architecture
+# COMFY-FLASH OMNI — Architecture, Hardware and Evaluation
 
-## Executive design
+## System design
 
-Flash Omni is a **multi-engine generation system**, not a tensor-level checkpoint merge. MiniMax H3, its Singularity fine-tune, and Wan 2.2 do not share one interchangeable architecture. The reliable way to combine them is to route a shared creative specification into the right engine and compose outputs in ComfyUI.
+Flash Omni is an architecture-aware multi-engine generation system, not a tensor-level checkpoint merge. MiniMax H3, Wan 2.2 and SDXL do not share interchangeable transformer, latent, VAE or adapter architectures. The reliable integration boundary is a shared creative specification plus compatible ComfyUI workflows and decoded media outputs.
 
-| Engine | Role | Use |
+| Engine | Role | Resource profile |
 |---|---|---|
-| MiniMax H3 Singularity Ref2VA V2 | Primary multimodal video engine | Reference-driven video, subject/scene continuity, audio-aware scenes |
-| MiniMax H3 components | Supporting encoder and VAEs | H3 text, video-latent and audio-latent processing |
-| Wan 2.2 TI2V-5B | Secondary video engine | Lighter single-model text-to-video/image-to-video |
-| Wan 2.2 14B | Optional specialist | Matched high-noise/low-noise T2V or I2V passes |
-| Flash Cinematic SDXL LoRA | Still-image branch | Photorealistic stills, posters, keyframes and concept frames |
-| Flash Cinema Prompt Compiler | Shared creative control | Consistent camera, lighting, color, motion and negative constraints |
+| MiniMax H3 Singularity Ref2VA V2 | Primary multimodal/reference video branch | Large diffusion checkpoint plus text encoder and audio/video VAEs |
+| MiniMax H3 components | Encoder and modality-specific VAEs | Load only when the H3 workflow needs them |
+| Wan 2.2 TI2V-5B | Lower-footprint T2V/I2V route | Native model offloading; best first route for constrained GPUs |
+| Wan 2.2 14B | Specialist T2V/I2V route | Matched high-noise/low-noise experts; heavier model and RAM/VRAM pressure |
+| Flash Cinematic SDXL LoRA | Still-image branch | Independent image model and training stack |
+| Flash Cinema Prompt Compiler | Shared creative control | Lightweight CPU-side prompt construction |
 
-## MiniMax H3 and Singularity relationship
+## H3 and Singularity
 
-Singularity is already a community fine-tune of MiniMax H3 Ref2VA. It is not a third independent architecture to merge into H3 again. The preferred default is the V2 pruned INT8 Ref2VA checkpoint from `WarmBloodAban/Minimax-h3_Singularity`, with the matching ComfyUI H3 text encoder and audio/video VAE dependencies. The V1.3 pruned INT8 checkpoint is available as a fallback. Do not mix V1.3 and V2 weights in one file.
+Singularity is a community fine-tune of MiniMax H3 Ref2VA. It is not an additional architecture and should not be merged into H3 a second time. The preferred profile is the V2 pruned INT8 Ref2VA checkpoint; V1.3 pruned INT8 is a fallback. The installer keeps the diffusion checkpoint, Qwen3-VL text encoder, video VAE and audio VAE in their respective ComfyUI folders.
 
-## Why weights stay separate
+Use the native H3 Ref2VA graph. Ref2VA and FL2VA are different variants; a Ref2VA model must not be loaded as though it were FL2VA.
 
-- H3 uses its own multimodal transformer and modality-specific encoders/VAEs.
-- Wan 2.2 has a different video diffusion architecture. Its 14B route divides denoising between high-noise and low-noise experts; these are a matched pair, not interchangeable alternatives.
-- The SDXL LoRA in this repository is trained for SDXL. It cannot be attached to H3 or Wan as if it were a compatible adapter.
-- Averaging or concatenating unrelated `.safetensors` tensors does not create a meaningful hybrid model and may corrupt both checkpoints.
+## Why model weights stay separate
 
-Flash Omni combines workflows, model routing, prompt conditioning and post-processing while preserving architecture-specific weights. The local Flash Cinema Prompt Compiler provides structured shot-brief normalization; it is not the official hosted H3-Context-IR system or a reproduction of its internal implementation.
+- H3 has its own multimodal transformer and modality-specific encoders/VAEs.
+- Wan 2.2 is a separate video diffusion architecture. Its 14B route uses separate high-noise and low-noise experts as a matched pair.
+- The SDXL LoRA is trained for SDXL. It cannot be attached to H3 or Wan as if it were a compatible adapter.
+- Averaging or concatenating unrelated Safetensors tensors does not create a meaningful hybrid model and may corrupt checkpoints.
 
-## Generation graph
+Flash combines workflow routing, a common shot brief, prompt conditioning and decoded media post-processing. It does not pass incompatible latent tensors between model families.
 
-1. **Creative brief:** subject, scene, action, aspect ratio, duration, mood and reference assets.
-2. **Flash Cinema Prompt Compiler:** normalize the brief into subject identity, environment, lens/camera movement, lighting, color, motion and negative constraints.
-3. **Engine selection:** H3 Singularity for multimodal reference-to-video/audio-aware scenes; Wan TI2V-5B for lighter T2V/I2V; Wan 14B for specialist runs; SDXL + Flash LoRA for stills.
-4. **Generation:** use the official native ComfyUI template. Do not feed one engine's latent tensors directly into another.
-5. **Finishing:** assemble shots, synchronize/replace audio where needed, upscale/interpolate if appropriate, then export.
-6. **Evaluation:** compare fixed prompts and references; log model revision, seed, adapter strength, sampler, steps, resolution and output metadata.
+## Hardware and memory strategy
 
-## Recommended first install
+### Hardware discovery
 
-Start with `h3-singularity-v2` for the flagship multimodal route. Add `wan-ti2v-5b` for an alternate video engine. The official ComfyUI guide describes Wan TI2V-5B as suitable for native offloading on an 8 GB VRAM device. The Wan 14B profiles are optional and substantially heavier.
+Run:
 
 ```bash
-python -m pip install --upgrade huggingface_hub
-python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile h3-singularity-v2
-python scripts/install_flash_omni_models.py --comfyui /path/to/ComfyUI --profile wan-ti2v-5b
+python scripts/flash_hardware.py --profile wan-ti2v-5b --comfyui /path/to/ComfyUI
+python scripts/flash_hardware.py --profile h3-singularity-v2 --json
 ```
 
-The installer downloads from named Hugging Face repositories into standard ComfyUI model folders. It does not auto-download several dozen gigabytes unless you explicitly select a profile. Review the source model cards and accept any required terms before downloading.
+The probe is read-only. It checks CPU identity/thread count, system RAM and available RAM, PyTorch-visible CUDA/ROCm, Intel XPU or Apple Metal devices, NVIDIA `nvidia-smi` as a fallback, and free disk space for an optional model-store path. Without PyTorch, some GPU types cannot be fully identified; the report marks that limitation instead of guessing.
 
-## Training strategy for Flash identity
+### Practical profiles
 
-The existing `train_colab.ipynb` remains the SDXL still-image LoRA training track. It is not an H3/Wan trainer. To transfer Flash's visual identity to video engines, use separate training experiments and compatible tooling for each target model. Do not claim a shared LoRA is cross-compatible until the target loader accepts it and controlled tests demonstrate that it works.
+| GPU VRAM | First recommendation | Notes |
+|---:|---|---|
+| Below 8 GB | Small image workflows or CPU-assisted experiments | Below the documented lower-bound for the Wan TI2V-5B offload route |
+| 8–12 GB | Wan 2.2 TI2V-5B | Native ComfyUI offloading, batch 1, conservative resolution/frame count |
+| 12–20 GB | Wan TI2V-5B; selectively test larger branches | Monitor system RAM and peak VRAM; use CPU VAE when required |
+| 20–24 GB | Larger graphs become more practical | A large checkpoint still may not fit wholly on GPU |
+| 24 GB+ | Test H3 and Wan 14B with measured offload | Leave headroom for activations, VAE decode, display and other processes |
+
+These are operational starting points, not minimum requirements or fit guarantees. ComfyUI documents Wan 2.2 TI2V-5B native offloading down to 8 GB VRAM. The H3 Singularity pruned INT8 diffusion checkpoint is approximately 21 GB **on disk**; that size does not state its runtime VRAM requirement. The H3 route also needs a text encoder and two VAEs. Do not derive VRAM needs from checkpoint file size alone.
+
+System RAM matters whenever ComfyUI offloads weights or stages text encoders/VAEs. On systems with less than 24 GiB RAM, keep one model route active, close browsers and other GPU/CPU-heavy applications, and watch available RAM. A 32–64 GiB class system offers more flexibility for large offloaded workflows, but does not guarantee a particular graph will run. Swap can prevent abrupt out-of-memory termination; it cannot substitute for RAM bandwidth or GPU compute.
+
+### ComfyUI launch guidance
+
+The hardware probe suggests rather than applies flags:
+
+- Under 12 GiB VRAM: `--lowvram --cpu-vae --cache-none --preview-method none` is a conservative starting point.
+- 12–20 GiB VRAM: consider `--cpu-vae --cache-none` when VAE decoding or node caching causes pressure.
+- Higher VRAM: retain ComfyUI defaults unless a measured bottleneck justifies a change.
+- No accelerator: `--cpu` is an explicit fallback and will be slow.
+
+Current ComfyUI command-line semantics evolve. In current builds, dynamic VRAM can change the effect of legacy `--lowvram`; check your installed `python main.py --help` and official startup documentation before changing launch settings. Avoid `--highvram` or GPU-only modes on constrained GPUs. Do not force FP8/BF16 settings unless the device and installed PyTorch runtime support them.
+
+### Universal memory practices
+
+1. Install only the model route that is needed; do not install/load all variants by default.
+2. Keep H3, Wan 14B and SDXL in separate workflows and unload models between routes.
+3. Start with batch size 1, lower resolution and fewer frames; increase one dimension at a time.
+4. Use CPU VAE decode only when VRAM pressure justifies the extra RAM and transfer time.
+5. For training, use gradient checkpointing, SDPA, cached latents/encoder outputs and a conservative LoRA rank.
+6. Monitor GPU VRAM **and** system RAM during text encoding, sampling and VAE decode.
+7. Do not install random CUDA, ROCm, XPU or xFormers wheels just to chase speed. Match PyTorch, driver/runtime and ComfyUI builds for the detected accelerator.
+
+## Model routing
+
+1. **Creative brief:** subject, identity/reference, scene, action, aspect ratio, duration, mood and target engine.
+2. **Flash Cinema Prompt Compiler:** normalize camera, lens, lighting, composition, color, motion and negative constraints.
+3. **Engine selection:** H3 Singularity for reference/multimodal scenes; Wan TI2V-5B for lighter video; Wan 14B for specialist runs; SDXL plus Flash LoRA for stills and keyframes.
+4. **Native generation:** load the official engine-specific ComfyUI template. Do not feed one engine's latent tensors directly into another.
+5. **Media hand-off:** pass decoded images, references, audio/video files and shot metadata between branches.
+6. **Finishing:** assemble shots, synchronize/replace audio as required, upscale/interpolate selectively and export.
+7. **Evaluation:** store model revision, seed, prompt, sampler, steps, precision, resolution, duration, hardware and output hashes.
+
+## Training strategy
+
+The existing Colab training notebook and shell script train the SDXL still-image LoRA only. They do not train H3 or Wan adapters. Training a Flash identity adapter for H3 or Wan requires architecture-specific compatible training recipes and separate evaluation. Do not claim cross-architecture adapter compatibility until a target loader and controlled tests prove it.
+
+The training starter configuration prioritizes batch size 1, mixed precision, cached latents/text encoder outputs, gradient checkpointing and SDPA. Reduce dataset resolution to 768 or 512 for constrained GPUs before reducing image quality through arbitrary quantization. Choose BF16 only when supported by the actual accelerator and PyTorch build.
 
 ## Evaluation matrix
 
-Test close-up portraits, full-body subjects and wide environments; daylight, tungsten interiors, mixed neon, blue hour and night; slow dolly, handheld tracking, orbit and fast action; static and moving camera; subject/wardrobe/prop continuity; skin and materials without waxiness; H3 audio-video synchronization; and Wan temporal stability.
+Test portrait close-ups, full-body subjects and wide environments; daylight, tungsten interiors, mixed neon, blue hour and night; slow dolly, handheld tracking, orbit and fast action; static and moving camera; subject/wardrobe/prop continuity; skin and materials without waxiness; H3 audio/video timing; and Wan temporal stability. Compare fixed prompts and reference assets, not unrelated one-off generations.
+
+Record model revisions, prompts, seeds, adapter weights, sampler settings, precision, output resolution/frame count/duration, measured peak VRAM, peak system RAM and output hashes. Report failure cases alongside successful samples.
 
 ## Upstream references
 
 - [MiniMax H3 official repository](https://github.com/MiniMax-AI/MiniMax-H3)
-- [MiniMax H3 architecture/release](https://www.minimax.io/news/minimax-h3-open-source)
 - [Singularity V2 model card](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity)
 - [Comfy-Org MiniMax H3 files](https://huggingface.co/Comfy-Org/MiniMax-H3)
 - [ComfyUI Wan 2.2 guide](https://docs.comfy.org/tutorials/video/wan/wan2_2)
-- [Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B)
+- [ComfyUI startup flags](https://docs.comfy.org/development/core-concepts/command-line-arguments)
+- [Wan 2.2 TI2V-5B](https://huggingface.co/Comfy-Org/Wan_2.2)

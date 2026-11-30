@@ -1,8 +1,13 @@
-name: Validate training utilities
+name: Validate Flash Omni tooling
+
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -10,8 +15,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install --upgrade pip pillow nbformat huggingface_hub
-      - run: python -m py_compile scripts/check_dataset.py scripts/install_to_comfyui.py scripts/install_flash_omni_models.py scripts/flash_cinema_prompt.py
-      - run: python -m unittest discover -s tests -v
-      - run: python -c "import json, nbformat; json.load(open('configs/flash_omni_models.json')); nbformat.validate(nbformat.read('train_colab.ipynb', as_version=4)); nbformat.validate(nbformat.read('install_flash_omni_colab.ipynb', as_version=4)); print('Config and notebooks valid')"
+          python-version: "3.11"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pillow nbformat huggingface_hub
+      - name: Compile Python
+        run: python -m py_compile scripts/*.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate JSON and notebooks
+        run: |
+          python - <<'PY'
+          import json
+          import nbformat
+          from pathlib import Path
+
+          json.loads(Path("configs/flash_omni_models.json").read_text(encoding="utf-8"))
+          for path in (Path("train_colab.ipynb"), Path("install_flash_omni_colab.ipynb")):
+              notebook = nbformat.read(path, as_version=4)
+              nbformat.validate(notebook)
+          print("Config and notebooks valid")
+          PY
+      - name: Check shell syntax
+        run: bash -n scripts/train_sdxl_lora.sh
+      - name: Check hardware probe JSON mode
+        run: python scripts/flash_hardware.py --json > hardware-report.json

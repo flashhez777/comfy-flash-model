@@ -10,11 +10,20 @@ Use **Workflow → Browse Templates → Video** in a current ComfyUI build. This
 | Wan 2.2 14B text-to-video | [Wan 14B T2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_t2v.json) | `wan-t2v-14b` |
 | Wan 2.2 14B image-to-video | [Wan 14B I2V](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan2_2_14B_i2v.json) | `wan-i2v-14b` |
 
+## Hardware selection
+
+Run `python scripts/flash_hardware.py --profile <profile>` before choosing a route. The probe inspects CPU/RAM and supported GPU backends, estimates launch flags and warns about known large-model boundaries. It does not claim that a route will fit based on the checkpoint's disk size.
+
+Wan 2.2 TI2V-5B is the first route to test on an 8–12 GB GPU. Use native offloading, batch 1, moderate resolution and conservative frame counts. H3 and Wan 14B should be treated as large-model routes; system RAM matters when weights are offloaded. Avoid keeping multiple engines resident at once.
+
 ## H3 note
+
 Singularity is an H3 Ref2VA fine-tune. Select it in the H3 Ref2VA workflow. The H3 FL2VA workflow requires a corresponding FL2VA checkpoint; Ref2VA cannot be used as if it were FL2VA.
 
 ## Wan note
+
 Wan 2.2 TI2V-5B is the lighter single-model route. The 14B T2V and I2V workflows use their own matched high-noise/low-noise expert pair and the corresponding VAE/text-encoder assets.
 
 ## Model boundary
+
 Do not connect H3 latents directly to Wan samplers or apply an SDXL LoRA to either video engine. Route between engines through decoded frames, images, references, prompt/shot metadata and ordinary media outputs.

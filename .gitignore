@@ -8,4 +8,8 @@ __pycache__/
 *.pt
 *.pth
 training_data/
+dataset/
 output/
+logs/
+models/
+.cache/
