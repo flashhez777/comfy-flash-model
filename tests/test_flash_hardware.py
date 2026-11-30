@@ -146,7 +146,7 @@ class MultiGpuPlanningTests(unittest.TestCase):
         self.assertEqual(plan["primary_gpu_index"], 1)
         self.assertEqual(plan["excluded_cuda_device_ids"], [0])
         self.assertEqual(plan["compatible_cuda_device_ids"], [1])
-        self.assertTrue(any("not listed" in x for x in plan["warnings"]))
+        self.assertTrue(any("does not list" in x for x in plan["warnings"]))
 
     def test_mixed_gpu_uses_supported_ids_when_one_card_is_excluded(self):
         devices = [
@@ -157,6 +157,54 @@ class MultiGpuPlanningTests(unittest.TestCase):
         self.assertIn("--cuda-device", flags)
         self.assertIn("1", flags)
         self.assertNotIn("all", flags)
+
+    def test_supported_gpu_zero_is_not_exposed_with_unsupported_gpu_one(self):
+        devices = [
+            gpu(0, "NVIDIA GeForce RTX 4090", 24, 20, "8.9"),
+            gpu(1, "NVIDIA GeForce RTX 5090", 32, 28, "12.0", arch="not-listed"),
+        ]
+        flags = launch_flags(self.snapshot(devices))
+        self.assertEqual(flags[:4], ["--cuda-device", "0", "--default-device", "0"])
+        self.assertNotIn("all", flags)
+
+    def test_all_generation_pairs_and_vram_capacity_pairs(self):
+        models = [
+            ("NVIDIA GeForce RTX 2060", "7.5"),
+            ("NVIDIA GeForce RTX 3060", "8.6"),
+            ("NVIDIA GeForce RTX 4060", "8.9"),
+            ("NVIDIA GeForce RTX 5060", "12.0"),
+        ]
+        capacities = (4, 6, 8, 10, 12, 16, 20, 24, 32, 48, 80)
+        for left_name, left_cc in models:
+            for right_name, right_cc in models:
+                for left_vram in capacities:
+                    for right_vram in capacities:
+                        with self.subTest(
+                            left=left_name, right=right_name,
+                            left_vram=left_vram, right_vram=right_vram,
+                        ):
+                            devices = [
+                                gpu(0, left_name, left_vram, max(1, left_vram - 1), left_cc),
+                                gpu(1, right_name, right_vram, max(1, right_vram - 1), right_cc),
+                            ]
+                            plan = make_plan(self.snapshot(devices), "wan-ti2v-5b")
+                            self.assertIn(plan["primary_gpu_index"], (0, 1))
+                            self.assertEqual(
+                                plan["aggregate_physical_vram_gib_information_only"],
+                                left_vram + right_vram,
+                            )
+                            expected = max(
+                                (devices[0], devices[1]),
+                                key=lambda item: (
+                                    item["free_vram_bytes"],
+                                    item["total_vram_bytes"],
+                                    int(item["compute_capability"].split(".")[0]) * 10
+                                    + int(item["compute_capability"].split(".")[1]),
+                                    -item["index"],
+                                ),
+                            )
+                            self.assertEqual(plan["primary_gpu_index"], expected["index"])
+                            self.assertEqual(plan["primary_vram_gib"], expected["total_vram_bytes"] / GIB)
 
     def test_manual_primary_device_override(self):
         devices = [

@@ -574,7 +574,7 @@ def make_plan(
             notes.append("The installed PyTorch wheel reports a forward-compatible PTX target for the primary GPU.")
         elif support == "unknown":
             warnings.append("PyTorch CUDA architecture support could not be verified; install/match a wheel for this GPU.")
-        if series == 50 or architecture == "Blackwell":
+        if architecture in {"Blackwell", "Blackwell-family"}:
             runtime = snapshot.get("pytorch") or {}
             cuda_version = runtime.get("cuda_runtime_version") or ""
             try:
@@ -592,10 +592,10 @@ def make_plan(
                     "RTX 50/Blackwell detected but the PyTorch CUDA runtime version is unknown. "
                     "Verify that the installed wheel contains an sm_120 target."
                 )
-        if series == 20 or architecture == "Turing":
-            notes.append("RTX 20/Turing supports FP16; use FP16 as the conservative common precision.")
-        elif series in {30, 40, 50}:
-            notes.append("This GPU generation supports native BF16-class hardware paths; validate precision per model/workflow.")
+        if architecture == "Turing":
+            notes.append("Turing supports FP16; use FP16 as the conservative common precision.")
+        elif architecture in {"Ampere", "Ada Lovelace", "Blackwell", "Blackwell-family", "Hopper"}:
+            notes.append("This GPU architecture supports native BF16-class hardware paths; validate precision per model/workflow.")
         if primary.get("supports_fp8_weight_formats"):
             notes.append("FP8 weight formats may be available on this Ada/Blackwell-class device; they are not forced automatically.")
 
