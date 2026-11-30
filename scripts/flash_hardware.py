@@ -482,17 +482,17 @@ def launch_flags(snapshot: dict[str, Any], primary_index: int | None = None) -> 
             )
         usable_ids = _cuda_visible_ids(nvidia_devices)
         if selected and usable_ids:
-            if len(usable_ids) > 1:
+            if len(nvidia_devices) > 1:
                 if len(usable_ids) == len(nvidia_devices):
                     flags.extend(["--cuda-device", "all"])
                 else:
+                    # Explicitly hide devices that the installed PyTorch wheel
+                    # does not list, even when the sole supported card is GPU 0.
                     flags.extend(["--cuda-device", ",".join(map(str, usable_ids))])
                 flags.extend(["--default-device", str(selected["index"])])
             elif usable_ids[0] != 0:
                 flags.extend(["--cuda-device", str(usable_ids[0])])
                 flags.extend(["--default-device", str(selected["index"])])
-            elif len(nvidia_devices) > 1:
-                flags.extend(["--cuda-device", "all"])
         primary = selected
         if primary:
             total = primary.get("total_vram_bytes")
