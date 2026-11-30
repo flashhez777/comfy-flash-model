@@ -176,6 +176,33 @@ def detect_nvidia_smi() -> list[dict[str, Any]]:
         return []
 
 
+def detect_cpu_name() -> str:
+    reported = platform.processor().strip()
+    if reported and reported.casefold() not in {"x86_64", "amd64", "aarch64", "arm64"}:
+        return reported
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        try:
+            for line in cpuinfo.read_text(encoding="utf-8", errors="replace").splitlines():
+                key, separator, value = line.partition(":")
+                if separator and key.strip().casefold() in {"model name", "hardware"}:
+                    if value.strip():
+                        return value.strip()
+        except OSError:
+            pass
+    if platform.system() == "Darwin":
+        try:
+            result = subprocess.run(
+                ["sysctl", "-n", "machdep.cpu.brand_string"],
+                check=False, capture_output=True, text=True, timeout=3,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return result.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return reported or platform.machine() or "unknown"
+
+
 def detect_hardware(comfyui: Path | None = None) -> dict[str, Any]:
     backend, devices, torch_note = _detect_torch()
     if not devices:
@@ -203,7 +230,7 @@ def detect_hardware(comfyui: Path | None = None) -> dict[str, Any]:
     return {
         "os": platform.platform(),
         "python": platform.python_version(),
-        "cpu": platform.processor() or platform.machine() or "unknown",
+        "cpu": detect_cpu_name(),
         "cpu_threads": os.cpu_count(),
         "ram": memory,
         "accelerator_backend": backend,
